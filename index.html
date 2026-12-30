@@ -761,6 +761,24 @@ header h1 {
     </div>
    </section>
    <section data-stage="1" hidden="">
+    <div class="panel" id="pyscriptConfig">
+     <h3>Live LLM setup (PyScript)</h3>
+     <ol class="muted">
+      <li>Place this HTML and <code>process_pyscript.py</code> together on an HTTPS static host (for example GitHub Pages). PyScript loads Python in the browser; no Python application server is needed.</li>
+      <li>Wait until the status below reads <b>PyScript ready</b>. An internet connection is required to load the PyScript runtime.</li>
+      <li>Use a model provider with a <b>CORS-enabled HTTPS OpenAI-compatible /chat/completions endpoint</b>. Check the provider's browser/CORS documentation. Standard OpenAI API endpoints may block direct browser calls.</li>
+      <li>Enter the provider endpoint, supported model ID and a <b>disposable, restricted demonstration API key</b> below. The key is not included in project JSON exports, but it is visible to browser extensions and developer tools.</li>
+      <li>Review the As-is map, then click <b>Continue</b>. The loading screen remains visible for at least five seconds while the model generates Tab 3.</li>
+     </ol>
+     <div class="row">
+      <label>LLM endpoint (HTTPS)<input id="llmEndpoint" type="url" autocomplete="off" placeholder="https://provider.example/v1/chat/completions"></label>
+      <label>Model ID<input id="llmModel" autocomplete="off" value="gpt-4.1-mini"></label>
+      <label>Temporary API key<input id="llmKey" type="password" autocomplete="off" placeholder="Restricted demo key only"></label>
+     </div>
+     <p class="notice" id="pyscriptStatus" role="status">Loading PyScript runtime...</p>
+     <p class="notice"><b>Privacy:</b> Only the process name, activity names, types, durations, connections and role names are sent to the provider. Avoid confidential client data. A backend remains necessary to keep production API keys secret.</p>
+    </div>
+
     <h2>
      2. As-is process map
     </h2>
@@ -2322,6 +2340,12 @@ window.addEventListener('load', () => {
             clearInterval(poll);
         }
     }, 500);
+    setTimeout(() => {
+        if (!window.processPyScriptReady) {
+            clearInterval(poll);
+            label.textContent = 'PyScript did not load. Check internet access, CDN restrictions and browser console.';
+        }
+    }, 30000);
 });
 </script>
 </body>
