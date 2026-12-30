@@ -1,0 +1,2328 @@
+<!--
+  PROCESS RE-IMAGINED | Source-code overview
+  Purpose: interactive, self-contained insurance accounts-payable AI redesign demonstration.
+  Sections: (1) labour inputs, (2) as-is map, (3) AI to-be, (4) investment, (5) business case.
+  PyScript runs process_pyscript.py in the browser; a CORS-enabled provider is required and browser keys are exposed.
+  Financial defaults and opportunity benchmarks are illustrative, not client estimates.
+  Maintenance: update visible HTML in the section blocks, CSS in style, logic in script.
+  Source formatting and documentation only: calculations and interaction logic retained.
+-->
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   Insurance AP | Process Re-imagined
+  </title>
+  <style>
+   
+/* Base controls, PwC-inspired theme, process maps, financial charts and transition overlay. */
+
+* {
+  box-sizing:border-box}
+body {
+  margin:0;
+  background:#f5f4f2;
+  color:#302c2a;
+  font:14px Segoe UI,Arial,sans-serif}
+header {
+  background:#302a2b;
+  color:white;
+  padding:24px;
+  border-top:6px solid #e45b19}
+header h1 {
+  margin:4px 0}
+main {
+  max-width:1240px;
+  margin:auto;
+  padding:18px}
+nav {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:16px}
+button {
+  cursor:pointer;
+  border:0;
+  background:#c95116;
+  color:white;
+  padding:10px 13px;
+  border-radius:6px}
+button.alt,nav button {
+  background:#eee8e3;
+  color:#603b27}
+nav button {
+  flex:1;
+  min-width:130px}
+nav button.active {
+  background:#a6400c;
+  color:white}
+section {
+  background:white;
+  border:1px solid #e5ded8;
+  border-radius:12px;
+  padding:20px}
+section[hidden] {
+  display:none}
+h2 {
+  margin:0 0 10px}
+.muted {
+  color:#746a63;
+  line-height:1.5}
+.row {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:12px;
+  margin:14px 0}
+label {
+  display:block;
+  font-weight:600;
+  font-size:12px}
+input,select,textarea {
+  display:block;
+  width:100%;
+  margin-top:5px;
+  padding:9px;
+  border:1px solid #cfc7c1;
+  border-radius:5px;
+  background:white;
+  color:#282828}
+input[type=file] {
+  width:auto}
+table {
+  border-collapse:collapse;
+  width:100%}
+td,th {
+  padding:9px;
+  text-align:left;
+  border-bottom:1px solid #e7e0da}
+th {
+  background:#f8f5f2}
+.scroll {
+  overflow:auto}
+.toolbar {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:14px 0}
+.zoom-tools {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  margin:10px 0}
+.zoom-tools button {
+  min-width:40px;
+  padding:7px 11px}
+.zoom-tools output {
+  min-width:54px;
+  text-align:center;
+  font-weight:700;
+  color:#624b3b}
+.map {
+  background:#faf9f7;
+  border:1px solid #e5ded8;
+  border-radius:12px;
+  overflow:auto;
+  padding:20px;
+  max-height:600px}
+.canvas {
+  position:relative;
+  min-width:max-content;
+  min-height:240px}
+.columns {
+  display:flex;
+  gap:100px;
+  position:relative;
+  z-index:1}
+.col {
+  min-width:220px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-around;
+  gap:28px}
+.node-wrap {
+  position:relative;
+  min-height:140px;
+  display:flex;
+  align-items:center}
+.node {
+  background:white;
+  color:#322e2b;
+  border:1px solid #dfd6ce;
+  border-left:5px solid #ca5218;
+  border-radius:10px;
+  width:205px;
+  min-height:128px;
+  text-align:left;
+  padding:14px;
+  box-shadow:0 3px 12px #00000012}
+.node b {
+  display:block;
+  margin:10px 0;
+  line-height:1.35}
+.node small {
+  display:block;
+  color:#716862}
+.node.selected {
+  background:#fff3ea;
+  outline:2px solid #d05c20}
+.node.future {
+  border-left-color:#168360}
+.ai-badge {
+  position:absolute;
+  top:7px;
+  right:18px;
+  z-index:4;
+  border:1px solid #a4d9bd;
+  background:#e4f5eb;
+  color:#146743;
+  font-size:11px;
+  font-weight:700;
+  padding:5px 7px;
+  border-radius:6px}
+.ai-badge:hover,.ai-badge:focus-visible {
+  background:#146743;
+  color:white}
+.op-focus {
+  outline:3px solid #19815c;
+  outline-offset:3px}
+.node-tools {
+  position:absolute;
+  left:215px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  z-index:3}
+.node-tools button {
+  border-radius:50%;
+  padding:0;
+  width:27px;
+  height:27px;
+  font-size:19px;
+  background:white;
+  color:#bd4c12;
+  border:1px solid #d8a98d}
+.node-tools .minus {
+  color:#a42626;
+  border-color:#e0aaaa}
+.node-tools .armed {
+  background:#a42626;
+  color:white}
+svg {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  overflow:visible}
+.panel {
+  border:1px solid #e7d9cf;
+  background:#fffaf7;
+  border-radius:9px;
+  padding:16px;
+  margin-top:14px}
+.cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:12px}
+.card {
+  border:1px solid #e7ded6;
+  border-radius:10px;
+  padding:16px}
+.card h3 {
+  margin:5px 0;
+  color:#914016}
+.tag {
+  display:inline-block;
+  background:#e4f4eb;
+  color:#126642;
+  border-radius:5px;
+  padding:4px 8px;
+  font-size:12px}
+.cost {
+  padding:10px;
+  background:#fff2e9;
+  color:#913d0e;
+  border-radius:6px;
+  font-weight:700}
+.kpis {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:10px;
+  margin:15px 0}
+.kpi {
+  background:#f8f4f1;
+  border-radius:8px;
+  padding:14px}
+.kpi strong {
+  display:block;
+  font-size:22px;
+  margin-top:8px}
+.diff {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px}
+.diff>div {
+  padding:12px;
+  border:1px solid #e7ddd5;
+  border-radius:8px}
+.diff .after {
+  background:#effaf3;
+  border-color:#c2e3cc}
+.footer {
+  margin:16px 0;
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap}
+.notice {
+  font-size:12px;
+  color:#776d66;
+  margin-top:15px}
+button:focus-visible {
+  outline:3px solid #2765c0;
+  outline-offset:2px}
+@media(max-width:650px) {
+  .diff {
+  grid-template-columns:1fr}
+main {
+  padding:8px}
+section {
+  padding:14px}
+}
+
+
+/* PwC-inspired executive-summary visual theme. Presentation layer only. */
+:root {
+  --pwc-orange:#ff5a00;
+  --pwc-deep:#d04a02;
+  --pwc-rust:#a43600;
+  --pwc-peach:#fff0e6;
+  --pwc-cream:#fff8f3;
+  --pwc-ink:#171717;
+  --pwc-slate:#68707b;
+  --pwc-line:#e8ddd5}
+
+body {
+  background:#f6f5f3;
+  color:var(--pwc-ink);
+  font-family:Arial,Helvetica,sans-serif}
+
+header {
+  background:#fff;
+  color:#171717;
+  border-top:0;
+  border-bottom:3px solid var(--pwc-orange);
+  padding:26px max(24px,calc((100vw - 1204px)/2));
+  box-shadow:0 2px 8px #30221b08}
+
+header::before {
+  content:'pwc';
+  display:inline-block;
+  font-family:Georgia,serif;
+  font-size:24px;
+  font-weight:900;
+  letter-spacing:-2px;
+  color:#111;
+  border-top:4px solid var(--pwc-orange);
+  line-height:1;
+  padding-top:3px;
+  margin-bottom:12px}
+
+header h1 {
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:clamp(26px,3vw,39px);
+  font-weight:400;
+  letter-spacing:-.6px;
+  color:#171717;
+  margin:0 0 6px}
+
+header p,header small {
+  color:#595959}
+
+main {
+  max-width:1240px;
+  padding-top:24px}
+
+nav {
+  gap:7px;
+  margin-bottom:20px;
+  padding-bottom:8px;
+  border-bottom:1px solid #ddd5d0}
+
+nav button {
+  background:#fff;
+  border:1px solid #e4d9d1;
+  border-radius:4px 4px 0 0;
+  color:#3d3733;
+  font-weight:700;
+  box-shadow:none}
+
+nav button.active {
+  background:var(--pwc-orange);
+  border-color:var(--pwc-orange);
+  color:#fff;
+  box-shadow:inset 0 -3px 0 #b73e00}
+
+button {
+  background:var(--pwc-orange);
+  color:white;
+  border-radius:5px;
+  font-weight:700;
+  transition:background-color .15s,border-color .15s}
+
+button:hover {
+  background:var(--pwc-deep)}
+
+button.alt,.zoom-tools button.alt {
+  background:#fff5ee;
+  color:var(--pwc-rust);
+  border:1px solid #edb89a}
+
+button.alt:hover,.zoom-tools button.alt:hover {
+  background:#ffe6d5}
+
+section {
+  border:1px solid #e9e3de;
+  border-radius:5px;
+  box-shadow:0 4px 16px #21140d08;
+  background:#fff}
+
+h2 {
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:27px;
+  font-weight:400;
+  color:#1c1c1c;
+  border-bottom:1px solid #e7e2de;
+  padding-bottom:12px;
+  margin-bottom:16px}
+
+h3 {
+  color:#282828}
+
+.muted,.notice {
+  color:#626262}
+
+label {
+  color:#393939}
+
+input,select {
+  border-color:#d6d0cb;
+  border-radius:4px}
+
+input:focus,select:focus,textarea:focus {
+  outline:2px solid #ffad78;
+  outline-offset:1px}
+
+th {
+  background:#f4f2f0;
+  color:#292929;
+  border-bottom:2px solid #ff7b35}
+
+td {
+  border-color:#eee6e0}
+
+.map {
+  background:#f9f9f8;
+  border:1px solid #dedbd8;
+  border-radius:5px}
+
+.node {
+  background:#fff;
+  color:#242424;
+  border:1px solid #d7d4d1;
+  border-left:5px solid var(--pwc-orange);
+  border-radius:6px;
+  box-shadow:0 4px 12px #0000000e}
+
+.node b {
+  color:#202020}
+
+.node small {
+  color:#656565}
+
+.node.selected {
+  background:#fff1e7;
+  outline:2px solid var(--pwc-orange)}
+
+.node.future {
+  border-left-color:#e35b09}
+
+.ai-badge {
+  background:#fff0e5;
+  border:1px solid #ffab75;
+  color:#a63b00;
+  border-radius:4px}
+
+.ai-badge:hover,.ai-badge:focus-visible {
+  background:var(--pwc-orange);
+  color:white}
+
+.op-focus {
+  outline:3px solid #e65b00}
+
+.node-tools button {
+  color:var(--pwc-deep);
+  border-color:#f1b28c}
+
+.node-tools .minus {
+  color:#a52c2c;
+  border-color:#e4aaaa}
+
+.node-tools .armed {
+  background:#a52c2c;
+  color:#fff}
+
+.panel {
+  background:#fffaf6;
+  border:1px solid #efded0;
+  border-radius:5px;
+  border-left:4px solid var(--pwc-orange)}
+
+.card {
+  border:1px solid #e6ded8;
+  border-radius:5px;
+  background:white;
+  box-shadow:0 2px 9px #22140d07}
+
+.card h3 {
+  color:var(--pwc-rust)}
+
+.tag {
+  background:#fff0e5;
+  color:#a43c00}
+
+.cost {
+  background:#fff0e5;
+  color:#a43c00}
+
+.kpi {
+  background:#fff6ef;
+  border:1px solid #f2ded0;
+  border-top:4px solid var(--pwc-orange);
+  border-radius:5px}
+
+.kpi strong {
+  color:#a23a00}
+
+.diff>div {
+  border-color:#e9dfd6;
+  border-radius:5px;
+  background:#f8f8f8}
+
+.diff .after,.diff .changed {
+  background:#fff0e5;
+  border-color:#f5c7a8}
+
+.zoom-tools output {
+  color:#9b3600}
+
+button:focus-visible {
+  outline:3px solid #8d4fca;
+  outline-offset:2px}
+
+@media(max-width:650px) {
+  header {
+  padding:20px 16px}
+header h1 {
+  font-size:28px}
+}
+
+
+
+  .description-fields {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:14px;
+  margin:16px 0}
+
+  .description-fields textarea {
+  width:100%;
+  margin-top:7px;
+  padding:10px;
+  border:1px solid #d6d0cb;
+  border-radius:4px;
+  font:inherit;
+  resize:vertical;
+  line-height:1.5}
+
+  .roi-charts {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));
+  gap:16px;
+  margin:20px 0}
+
+  .chart-card {
+  border:1px solid #e8ddd5;
+  border-radius:6px;
+  padding:18px;
+  background:#fff;
+  min-width:0}
+
+  .chart-card h3 {
+  margin:0 0 6px}
+.chart-card .muted {
+  margin:0 0 12px}
+
+  .chart-scroll {
+  overflow-x:auto}
+.chart-scroll svg {
+  display:block;
+  position:static;
+  pointer-events:auto;
+  width:100%;
+  height:auto;
+  min-width:300px;
+  overflow:visible}
+
+  .assumption-list {
+  margin:16px 0;
+  padding:14px 18px;
+  background:#fffaf6;
+  border-left:3px solid var(--pwc-orange)}
+.assumption-list h4 {
+  margin:0 0 8px}
+.assumption-list li {
+  margin:9px 0;
+  line-height:1.5}
+.assumption-list label {
+  display:inline-block;
+  margin-right:10px}
+.assumption-list input {
+  max-width:180px}
+
+  .chart-summary {
+  font-size:12px;
+  font-weight:700;
+  color:#a43600;
+  margin:10px 0}
+
+  .chart-legend {
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  font-size:12px;
+  margin-top:8px}
+
+  .chart-legend span {
+  display:flex;
+  align-items:center;
+  gap:6px}
+.chart-legend i {
+  width:12px;
+  height:12px;
+  border-radius:2px;
+  display:inline-block}
+.chart-legend span:nth-child(3) i,.chart-legend span:nth-child(4) i {
+  height:0;
+  border-top:3px dotted currentColor;
+  background:none!important}
+.chart-legend span:nth-child(3) {
+  color:#dc2626}
+.chart-legend span:nth-child(4) {
+  color:#f87171}
+
+  /* Five-second AI redesign transition */
+  .ai-loading {
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  background:rgba(23,23,23,.72);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px}
+
+  .ai-loading[hidden] {
+  display:none}
+
+  .ai-loading-card {
+  width:min(480px,100%);
+  background:#fff;
+  border-top:5px solid var(--pwc-orange);
+  border-radius:9px;
+  padding:36px 30px;
+  text-align:center;
+  box-shadow:0 20px 70px #0004}
+
+  .ai-loading-card h2 {
+  border:0;
+  margin:12px 0;
+  font-size:27px;
+  padding:0}
+
+  .ai-spinner {
+  width:54px;
+  height:54px;
+  border:5px solid #ffe4d3;
+  border-top-color:var(--pwc-orange);
+  border-radius:50%;
+  margin:0 auto 22px;
+  animation:ai-spin .8s linear infinite}
+
+  .ai-progress {
+  height:7px;
+  background:#f1e9e3;
+  border-radius:8px;
+  overflow:hidden;
+  margin-top:24px}
+
+  .ai-progress-fill {
+  height:100%;
+  width:0;
+  background:var(--pwc-orange);
+  animation:ai-fill 5s linear forwards}
+
+  @keyframes ai-spin {
+  to {
+  transform:rotate(360deg)}
+}
+
+  @keyframes ai-fill {
+  to {
+  width:100%}
+}
+
+  @media(prefers-reduced-motion:reduce) {
+  .ai-spinner {
+  animation-duration:2s}
+}
+
+
+
+  </style>
+ </head>
+ <body>
+  <header>
+   <h1>
+    Process Re-imagined
+   </h1>
+   <div>
+    Editable insurance accounts payable demonstration · As-is → AI-reimagined → Opportunities → ROI
+   </div>
+  </header>
+  <main>
+   <nav id="nav">
+   </nav>
+   <section data-stage="0">
+    <h2>
+     1. Business &amp; labour costs
+    </h2>
+    <p class="muted">
+     All roles and assumptions remain editable. The example is preloaded for an insurance AP team.
+    </p>
+    <div class="row">
+     <label>
+      Process name
+      <input id="process" value="Insurance accounts payable"/>
+     </label>
+     <label>
+      Invoices per month
+      <input id="volume" min="0" type="number" value="2000"/>
+     </label>
+     <label>
+      Overhead loading (%)
+      <input id="loading" type="number" value="30"/>
+     </label>
+     <label>
+      Productive hours/year
+      <input id="hours" type="number" value="1800"/>
+     </label>
+    </div>
+    <div class="scroll">
+     <table>
+      <thead>
+       <tr>
+        <th>
+         Role
+        </th>
+        <th>
+         Annual salary (HKD)
+        </th>
+        <th>
+        </th>
+       </tr>
+      </thead>
+      <tbody id="roles">
+      </tbody>
+     </table>
+    </div>
+    <div class="toolbar">
+     <button id="addRole">
+      Add role
+     </button>
+     <button class="alt" id="exportRoles">
+      Export roles CSV
+     </button>
+     <button class="alt" id="importRoles">
+      Import roles CSV
+     </button>
+     <input accept=".csv" hidden="" id="rolesFile" type="file"/>
+    </div>
+   </section>
+   <section data-stage="1" hidden="">
+    <h2>
+     2. As-is process map
+    </h2>
+    <p class="muted">
+     Preloaded insurance invoice-to-pay process. Click a card to edit; + branches, − removes and reconnects (click twice). CSV upload defines node IDs, details and next-node connections.
+    </p>
+    <div class="toolbar">
+     <button class="alt" id="importCSV">
+      Upload activities CSV
+     </button>
+     <button class="alt" id="exportCSV">
+      Export map CSV
+     </button>
+     <button class="alt" id="templateCSV">
+      CSV template
+     </button>
+     <button id="addStart">
+      + Add starting activity
+     </button>
+     <button class="alt" id="resetExample">
+      Restore AP example
+     </button>
+     <input accept=".csv" hidden="" id="mapFile" type="file"/>
+    </div>
+    <p class="muted" id="mapStatus" role="status">
+    </p>
+    <div aria-label="as process map zoom" class="zoom-tools">
+     <button class="alt" data-zoom="as:-" title="Zoom out" type="button">
+      −
+     </button>
+     <output id="asZoomLabel">
+      100%
+     </output>
+     <button class="alt" data-zoom="as:+" title="Zoom in" type="button">
+      +
+     </button>
+     <button class="alt" data-zoom="as:fit" type="button">
+      Fit process
+     </button>
+     <button class="alt" data-zoom="as:reset" type="button">
+      100%
+     </button>
+    </div>
+    <div class="map">
+     <div class="canvas" id="asCanvas">
+     </div>
+    </div>
+    <div class="panel" id="asEditor">
+    </div>
+   </section>
+   <section data-stage="2" hidden="">
+    <h2>
+     3. AI-reimagined to-be process
+    </h2>
+    <p class="muted">
+     AI-generated future-state proposal, based on the current As-is map. The five-stage workflow keeps its control and exception paths; generated descriptions and estimates are editable hypotheses requiring human review.
+    </p>
+    <div class="toolbar">
+     <button class="alt" id="regenerate">
+      Regenerate with LLM
+     </button>
+     <button class="alt" id="exportToCSV">
+      Export to-be CSV
+     </button>
+    </div>
+    <div aria-label="to process map zoom" class="zoom-tools">
+     <button class="alt" data-zoom="to:-" title="Zoom out" type="button">
+      −
+     </button>
+     <output id="toZoomLabel">
+      100%
+     </output>
+     <button class="alt" data-zoom="to:+" title="Zoom in" type="button">
+      +
+     </button>
+     <button class="alt" data-zoom="to:fit" type="button">
+      Fit process
+     </button>
+     <button class="alt" data-zoom="to:reset" type="button">
+      100%
+     </button>
+    </div>
+    <div class="map">
+     <div class="canvas" id="toCanvas">
+     </div>
+    </div>
+    <div class="panel" id="toEditor">
+    </div>
+    <h3>
+     Before / after changes
+    </h3>
+    <div class="diff" id="changes">
+    </div>
+    <div class="panel" id="opportunityDetail" tabindex="-1">
+     <h3>
+      AI Agent opportunities
+     </h3>
+     <p class="muted">
+      Select the AI Agent badge on a green activity card to view the use case, implementation range and benefits here.
+     </p>
+    </div>
+    <div class="toolbar">
+     <button class="alt" id="exportBench">
+      Export benchmark data CSV
+     </button>
+     <button class="alt" id="exportOpp">
+      Export opportunities CSV
+     </button>
+    </div>
+    <p class="notice">
+     Implementation ranges are illustrative modelled reference data, using HK$20,000 per week.
+    </p>
+   </section>
+   <section data-stage="3" hidden="">
+    <h2>
+     5. Investment assumptions
+    </h2>
+    <div class="row">
+     <label>
+      Implementation cost (HKD)
+      <input id="setup" readonly="" type="number" value="300000"/>
+     </label>
+     <label>
+      Implementation duration (months)
+      <input id="implementationMonths" min="0" step="1" type="number" value="12"/>
+     </label>
+     <label>
+      Monthly AI run cost (HKD)
+      <input id="monthly" readonly="" type="number" value="15000"/>
+     </label>
+     <label>
+      Evaluation period (months)
+      <input id="months" type="number" value="24"/>
+     </label>
+     <label>
+      Capacity realisation (%)
+      <input id="realization" type="number" value="70"/>
+     </label>
+    </div>
+    <div class="panel">
+     <b>
+      Infrastructure assumption
+     </b>
+     <p class="muted">
+      The enterprise AI agent platform, model access, security controls, orchestration, monitoring and ERP connectivity are assumed to be established already. Implementation estimates cover only incremental design, configuration, testing and deployment of each individual AI agent use case. Shared platform setup, licensing and new integration infrastructure are excluded.
+     </p>
+    </div>
+    <h3>
+     AI agent use-case investment breakdown
+    </h3>
+    <div class="scroll">
+     <table>
+      <thead>
+       <tr>
+        <th>
+         AI agent use case
+        </th>
+        <th>
+         Build hours
+        </th>
+        <th>
+         Implementation cost (HKD)
+        </th>
+        <th>
+         Tokens / invoice
+        </th>
+        <th>
+         Token cost / month
+        </th>
+        <th>
+         Other run cost / month (HKD)
+        </th>
+        <th>
+         Monthly AI run cost (HKD)
+        </th>
+       </tr>
+      </thead>
+      <tbody id="agentCosts">
+      </tbody>
+     </table>
+    </div>
+    <div class="assumption-list">
+     <h4>
+      Cost modelling assumptions
+     </h4>
+     <ul>
+      <li>
+       <label>
+        Average consultant rate (HKD/hour)
+        <input id="consultantRate" min="0" type="number" value="5000"/>
+       </label>
+       Build cost per use case = build hours × consultant rate.
+      </li>
+      <li>
+       <label>
+        Blended token rate (HKD / 1 million tokens)
+        <input id="tokenRate" min="0" type="number" value="100"/>
+       </label>
+       Illustrative input/output token price, not a live vendor quote.
+      </li>
+      <li>
+       Monthly token cost per use case = invoices per month × tokens per invoice × blended token rate ÷ 1,000,000.
+      </li>
+      <li>
+       Other monthly run costs cover incremental monitoring, maintenance and non-token operating expenses.
+      </li>
+      <li>
+       Monthly AI run cost = monthly token cost + other monthly run costs. All costs are editable through the table and assumptions.
+      </li>
+     </ul>
+    </div>
+    <p class="muted">
+     Implementation and monthly AI run costs are calculated from the editable use-case breakdown below. The evaluation period includes implementation time. Agent builds are assumed sequential, with completion months proportional to cumulative build hours within the implementation duration. Benefits are provisionally allocated across use cases in proportion to build hours, pending use-case-level benefit estimates.
+    </p>
+   </section>
+   <section data-stage="4" hidden="">
+    <h2>
+     6. Business Case
+    </h2>
+    <div class="kpis" id="kpis">
+    </div>
+    <div class="roi-charts">
+     <article class="chart-card">
+      <h3>
+       Annual hours saved by role
+      </h3>
+      <p class="muted">
+       Modelled capacity released, by role
+      </p>
+      <div class="chart-scroll" id="roleChart">
+      </div>
+     </article>
+     <article class="chart-card">
+      <h3>
+       Business case waterfall
+      </h3>
+      <p class="muted">
+       Total investment, capacity savings and resulting net benefit over the evaluation period (HKD)
+      </p>
+      <div class="chart-scroll" id="investmentChart">
+      </div>
+      <p aria-live="polite" class="chart-summary" id="investmentSummary">
+      </p>
+      <p class="notice">
+       The waterfall uses an elevated visual baseline so the entire savings deduction remains visible above the x-axis. Implementation and AI run costs build upward in red. Capacity savings are deducted from total investment in green; the final bar shows net benefit. Savings begin separately as each agent completes its build; they are not guaranteed cash savings.
+      </p>
+     </article>
+    </div>
+    <article class="chart-card" style="margin:18px 0">
+     <h3>
+      Monthly costs vs. benefits
+     </h3>
+     <p class="muted">
+      Side-by-side monthly bars: implementation and AI run costs are stacked in red, with benefits in green. Implementation costs are recognised in the month each agent build completes; AI run costs and benefits start the following month.
+     </p>
+     <div class="chart-scroll" id="monthlyComparison">
+     </div>
+     <div class="scroll" id="agentGoLive">
+     </div>
+     <div class="chart-legend">
+      <span>
+       <i style="background:#f87171">
+       </i>
+       Implementation cost
+      </span>
+      <span>
+       <i style="background:#991b1b">
+       </i>
+       AI run cost
+      </span>
+      <span>
+       <i style="background:#168360">
+       </i>
+       Monthly benefits
+      </span>
+     </div>
+    </article>
+    <div class="scroll" id="benefits">
+    </div>
+    <p class="notice">
+     Capacity value is not necessarily cash savings. Branching probabilities are not modelled in the ROI engine; review the results before decision-making.
+    </p>
+   </section>
+   <div class="footer">
+    <button class="alt" id="back">
+     Back
+    </button>
+    <button id="next">
+     Continue
+    </button>
+    <button class="alt" id="exportJSON">
+     Export project JSON
+    </button>
+    <button class="alt" id="importJSON">
+     Import project JSON
+    </button>
+    <input accept=".json" hidden="" id="jsonFile" type="file"/>
+   </div>
+  </main>
+  <div aria-label="AI process redesign in progress" aria-live="polite" class="ai-loading" hidden="" id="aiLoading" role="status">
+   <div class="ai-loading-card">
+    <div aria-hidden="true" class="ai-spinner">
+    </div>
+    <h2>
+     AI is re-imagining your process
+    </h2>
+    <p class="muted">
+     Analysing the as-is workflow, identifying automation opportunities and designing the future-state process...
+    </p>
+    <div aria-hidden="true" class="ai-progress">
+     <div class="ai-progress-fill">
+     </div>
+    </div>
+    <p class="notice">
+     Calling the model from PyScript; this may take longer than five seconds
+    </p>
+   </div>
+  </div>
+  <script>
+/**
+ * PROCESS RE-IMAGINED | Developer guide
+ * Architecture: HTML/CSS/vanilla JS with browser-side PyScript/Pyodide adapter; no Python server.
+ * Workflow: business inputs -> as-is map -> LLM-generated AI to-be -> investment -> business case.
+ * Data model: roles[], as[] and to[] are mutable in-memory arrays; JSON export/import persists them.
+ * AI transition: Continue calls PyScript; overlay lasts at least five seconds and waits for inference.
+ * Financial engine: calc() values labour capacity; renderAgentCosts() computes agent build/run cost;
+ * phasedCase() schedules sequential agent completion using cumulative build-hour proportions.
+ * Implementation cost is booked at each agent's completion month; AI run costs and allocated
+ * benefits begin the following month. Savings are allocated by build hours for demonstration.
+ * Charts: renderCharts() builds native SVG waterfall, role savings and monthly stacked bars.
+ * Caution: capacity value is not assured cash saving; routing probabilities are not modelled.
+ * Important: retain DOM IDs, data-stage values, event handlers and JSON field names when editing.
+ */
+(() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id),
+        esc = (x) =>
+            String(x ?? '').replace(
+                /[&<>"']/g,
+                (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+            ),
+        money = (x) => 'HK$' + Math.round(x).toLocaleString('en-HK'),
+        num = (id) => Math.max(0, Number($(id).value) || 0);
+
+    // 1. Seed data, application state and editable role assumptions
+    const types = {
+        Research: 45,
+        Drafting: 55,
+        'Data extraction': 65,
+        Review: 25,
+        Approvals: 20,
+        Other: 15,
+    };
+    let roles = [
+        { name: 'AP Analyst', salary: 420000 },
+        { name: 'AP Specialist', salary: 660000 },
+        { name: 'Budget Owner', salary: 950000 },
+        { name: 'Finance Manager', salary: 1200000 },
+        { name: 'AP Controls', salary: 780000 },
+    ];
+    let as = [],
+        to = [],
+        selected = { as: 1, to: 1 },
+        armed = { as: null, to: null },
+        stage = 0,
+        nextId = 1,
+        focusedOpportunity = null;
+    const seed = [
+        ['Receive supplier invoice', 'Research', 0, 12, [2]],
+        ['Register invoice', 'Data extraction', 0, 15, [3]],
+        ['Validate supplier', 'Review', 4, 12, [4]],
+        ['Match PO and receipt', 'Review', 0, 18, [5, 6]],
+        ['Resolve mismatch', 'Drafting', 1, 35, [7]],
+        ['Route non-PO approval', 'Approvals', 2, 22, [7]],
+        ['Review coding and tax', 'Review', 1, 15, [8]],
+        ['Approve payment', 'Approvals', 3, 10, [9]],
+        ['Post and reconcile', 'Other', 0, 18, []],
+    ];
+    const proposals = [
+        'Omnichannel AI invoice intake',
+        'Extract fields and check duplicates',
+        'Supplier risk screening',
+        'Confidence-based smart matching',
+        'AI exception workbench',
+        'Risk-based approval routing',
+        'AI-assisted tax and GL coding',
+        'Controlled payment release',
+        'Automated posting and reconciliation',
+    ];
+    const times = [3, 3, 5, 5, 16, 12, 7, 8, 5];
+    const explanations = [
+        'Unify email/PDF/portal intake',
+        'Replace manual re-keying with document AI',
+        'Flag bank and vendor changes for review',
+        'Auto-match PO, receipt and invoice',
+        'Summarise discrepancies and draft follow-ups',
+        'Keep authorised budget-owner approval',
+        'Suggest coding with exception review',
+        'Retain dual human authorisation',
+        'Use ERP integration and exception-based matching',
+    ];
+
+    // 2. Restore the insurance AP demonstration
+    function reset() {
+        as = seed.map((r, i) => ({
+            id: i + 1,
+            name: r[0],
+            type: r[1],
+            role: r[2],
+            minutes: r[3],
+            pct: types[r[1]],
+            next: [...r[4]],
+        }));
+        nextId = 10;
+        buildFuture();
+        selected.as = 1;
+        armed.as = null;
+    }
+    const initialAgentCosts = [
+        [150, 5000, 35000],
+        [135, 5000, 35000],
+        [112, 5000, 35000],
+        [100, 5000, 41000],
+    ];
+    const futureDescriptions = [
+        [
+            'AI extracts invoice fields, detects duplicates, validates supplier master data and flags changes or low-confidence results.',
+            'AP analyst reviews flagged fields, supplier changes and exceptions before accepting the validated invoice.',
+        ],
+        [
+            'AI matches invoice, purchase order and receipt, proposes GL/tax coding, scores risk and routes exceptions.',
+            'AP analyst reviews low-confidence matches, coding and risk flags; authorised personnel handle escalations.',
+        ],
+        [
+            'AI posts eligible pre-authorised invoices to the ERP and reconciles transaction records, highlighting failures.',
+            'Finance team monitors exception reports and investigates posting or reconciliation failures; payment controls remain in force.',
+        ],
+        [
+            'AI groups mismatches, identifies likely causes, drafts supplier queries and recommends resolution steps.',
+            'AP specialist verifies evidence, approves corrections and sends or amends supplier communications.',
+        ],
+        [
+            'N/A',
+            'Delegated approver reviews AI output and evidence, makes the final approval decision and authorises payment under segregation-of-duties controls.',
+        ],
+    ];
+
+    // 3. Generate the predefined AI-enabled future-state map
+    function buildFuture() {
+        // Consolidated AI-first workflow: straight-through invoices bypass manual role handoffs.
+        const future = [
+            [
+                1,
+                'AI invoice intake, extraction and supplier validation',
+                'Data extraction',
+                0,
+                5,
+                [2],
+            ],
+            [2, 'AI matching, coding and risk decision', 'Review', 0, 7, [3, 4]],
+            [3, 'Straight-through posting and reconciliation', 'Other', 0, 3, []],
+            [4, 'AI exception triage and resolution', 'Drafting', 1, 12, [5, 3]],
+            [5, 'Human exception approval and payment release', 'Approvals', 3, 8, [3]],
+        ];
+        to = future.map(([id, name, type, role, minutes, next], i) => ({
+            id,
+            name,
+            type,
+            role,
+            minutes,
+            pct: types[type],
+            next,
+            aiDescription: futureDescriptions[i][0],
+            humanDescription: futureDescriptions[i][1],
+            buildHours: initialAgentCosts[i]?.[0] || 0,
+            tokensPerInvoice: initialAgentCosts[i]?.[1] || 0,
+            otherRunCost: initialAgentCosts[i]?.[2] || 0,
+            changed: true,
+        }));
+        selected.to = 1;
+        armed.to = null;
+    }
+
+    const graph = (kind) => (kind === 'as' ? as : to);
+    function setGraph(kind, nodes) {
+        if (kind === 'as') as = nodes;
+        else to = nodes;
+    }
+
+    // 4. Process-map graph layout and rendering
+    function depths(nodes) {
+        const d = new Map(nodes.map((n) => [n.id, 0]));
+        for (let i = 0; i < nodes.length; i++) {
+            let change = false;
+            nodes.forEach((n) =>
+                n.next.forEach((id) => {
+                    const v = (d.get(n.id) || 0) + 1;
+                    if (v > (d.get(id) || 0)) {
+                        d.set(id, v);
+                        change = true;
+                    }
+                }),
+            );
+            if (!change) break;
+        }
+        return d;
+    }
+    function draw(kind) {
+        const nodes = graph(kind),
+            host = $(kind === 'as' ? 'asCanvas' : 'toCanvas'),
+            depth = depths(nodes),
+            cols = [];
+        nodes.forEach((n) => (cols[Math.min(depth.get(n.id) || 0, nodes.length)] ??= []).push(n));
+        if (!nodes.some((n) => n.id === selected[kind])) selected[kind] = nodes[0]?.id ?? null;
+        host.innerHTML =
+            '<svg aria-hidden="true"></svg><div class="columns">' +
+            cols
+                .map(
+                    (col) =>
+                        '<div class="col">' +
+                        col
+                            .map(
+                                (n) =>
+                                    `<div class="node-wrap"><button type="button" class="node ${selected[kind] === n.id ? 'selected' : ''} ${kind === 'to' ? 'future' : ''}" data-select="${n.id}"><small>ACTIVITY ${n.id}</small><b>${esc(n.name)}</b><small>${esc(n.type)} · ${n.minutes} min/case</small></button>${kind === 'to' && n.id !== 5 ? `<button type="button" class="ai-badge" data-opportunity="${n.id}" title="View AI Agent opportunity">✦ AI Agent ${n.id < 5 ? n.id : ''}</button>` : ''}<div class="node-tools"><button type="button" data-add="${n.id}" title="Add branch">+</button><button type="button" class="minus ${armed[kind] === n.id ? 'armed' : ''}" data-delete="${n.id}" title="${armed[kind] === n.id ? 'Click again to confirm deletion' : 'Remove activity'}">${armed[kind] === n.id ? '✓' : '−'}</button></div></div>`,
+                            )
+                            .join('') +
+                        '</div>',
+                )
+                .join('') +
+            '</div>';
+        drawEditor(kind);
+        if (kind === 'to') {
+            host.querySelectorAll('[data-opportunity]').forEach((b) =>
+                b.classList.toggle('op-focus', +b.dataset.opportunity === focusedOpportunity),
+            );
+        }
+        requestAnimationFrame(() => drawLines(kind));
+    }
+    function drawLines(kind) {
+        const host = $(kind === 'as' ? 'asCanvas' : 'toCanvas');
+        if (!host.offsetWidth) return;
+        const svg = host.querySelector('svg'),
+            r = host.getBoundingClientRect(),
+            rects = new Map(
+                [...host.querySelectorAll('[data-select]')].map((el) => [
+                    Number(el.dataset.select),
+                    el.getBoundingClientRect(),
+                ]),
+            );
+        const w = host.querySelector('.columns')?.scrollWidth || host.scrollWidth,
+            h = host.querySelector('.columns')?.scrollHeight || host.scrollHeight;
+        svg.setAttribute('width', w);
+        svg.setAttribute('height', h);
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        svg.innerHTML =
+            '<defs><marker id="arr' +
+            kind +
+            '" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#b86b43"/></marker></defs>';
+        graph(kind).forEach((n) =>
+            n.next.forEach((id) => {
+                const a = rects.get(n.id),
+                    b = rects.get(id);
+                if (!a || !b) return;
+                const z = zoomLevels[kind],
+                    x = (a.right - r.left) / z,
+                    y = (a.top + a.height / 2 - r.top) / z,
+                    ex = (b.left - r.left) / z,
+                    ey = (b.top + b.height / 2 - r.top) / z,
+                    m = (x + ex) / 2,
+                    p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', `M${x} ${y} C${m} ${y},${m} ${ey},${ex - 8} ${ey}`);
+                p.setAttribute('fill', 'none');
+                p.setAttribute('stroke', '#b86b43');
+                p.setAttribute('stroke-width', '2');
+                p.setAttribute('marker-end', `url(#arr${kind})`);
+                svg.appendChild(p);
+            }),
+        );
+    }
+
+    // 5. Activity editor: AI fields are restricted to the to-be map
+    function drawEditor(kind) {
+        const n = graph(kind).find((x) => x.id === selected[kind]),
+            el = $(kind === 'as' ? 'asEditor' : 'toEditor');
+        if (!n) {
+            el.innerHTML = 'No activity selected';
+            return;
+        }
+        el.innerHTML = `<h3>Edit activity · ${esc(n.name)}</h3><div class="row"><label>Activity name<input data-field="name" value="${esc(n.name)}"></label><label>Work type<select data-field="type">${Object.keys(
+            types,
+        )
+            .map((t) => `<option ${n.type === t ? 'selected' : ''}>${t}</option>`)
+            .join(
+                '',
+            )}</select></label><label>Role<select data-field="role">${roles.map((r, i) => `<option value="${i}" ${n.role === i ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label><label>Minutes per case<input type="number" data-field="minutes" min="0" value="${n.minutes}"></label>${kind === 'to' ? `<label>AI time reduction (%)<input type="number" data-field="pct" min="0" max="100" value="${n.pct}"></label>` : ''}</div>${kind === 'to' ? `<div class="description-fields"><label>AI task description<textarea data-field="aiDescription" rows="3" placeholder="Describe AI activities and outputs">${esc(n.aiDescription || '')}</textarea></label><label>Human task description<textarea data-field="humanDescription" rows="3" placeholder="Describe human review, decisions and controls">${esc(n.humanDescription || '')}</textarea></label></div>` : ''}${kind === 'to' ? `<p class="tag">AI redesign · ${esc(explanations[as.findIndex((a) => a.id === n.id)] || 'AI-enabled activity')}</p>` : ''}`;
+    }
+    function remove(kind, id) {
+        const nodes = graph(kind),
+            target = nodes.find((n) => n.id === id);
+        if (!target) return;
+        nodes.forEach((n) => {
+            if (!n.next.includes(id)) return;
+            const links = [];
+            n.next.forEach((t) => {
+                const candidates = t === id ? target.next : [t];
+                candidates.forEach((x) => {
+                    if (x !== n.id && !links.includes(x)) links.push(x);
+                });
+            });
+            n.next = links;
+        });
+        setGraph(
+            kind,
+            nodes.filter((n) => n.id !== id),
+        );
+        selected[kind] = graph(kind)[0]?.id ?? null;
+        armed[kind] = null;
+        draw(kind);
+        calc();
+    }
+    function add(kind, parent) {
+        const nodes = graph(kind);
+        if (nodes.length >= 200) return alert('Maximum 200 activities');
+        const n = {
+            id: nextId++,
+            name: 'New activity',
+            type: 'Other',
+            role: 0,
+            minutes: 15,
+            pct: 15,
+            next: [],
+            changed: kind === 'to',
+        };
+        nodes.push(n);
+        if (parent !== null) {
+            const p = nodes.find((x) => x.id === parent);
+            if (p) p.next.push(n.id);
+        }
+        selected[kind] = n.id;
+        armed[kind] = null;
+        draw(kind);
+        calc();
+    }
+
+    // 6. Event delegation for map editing
+    function wire(kind) {
+        const host = $(kind === 'as' ? 'asCanvas' : 'toCanvas'),
+            editor = $(kind === 'as' ? 'asEditor' : 'toEditor');
+        host.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-select],[data-add],[data-delete],[data-opportunity]');
+            if (!b) return;
+            if (b.dataset.opportunity !== undefined) {
+                focusedOpportunity = +b.dataset.opportunity;
+                selected[kind] = focusedOpportunity;
+                draw(kind);
+                renderOpportunityDetail(true);
+            } else if (b.dataset.select !== undefined) {
+                selected[kind] = +b.dataset.select;
+                armed[kind] = null;
+                draw(kind);
+            } else if (b.dataset.add !== undefined) add(kind, +b.dataset.add);
+            else if (b.dataset.delete !== undefined) {
+                const id = +b.dataset.delete;
+                if (armed[kind] === id) remove(kind, id);
+                else {
+                    armed[kind] = id;
+                    draw(kind);
+                }
+            }
+        });
+        editor.addEventListener('input', (e) => {
+            const f = e.target.dataset.field,
+                n = graph(kind).find((x) => x.id === selected[kind]);
+            if (!f || !n) return;
+            n[f] = ['name', 'aiDescription', 'humanDescription'].includes(f)
+                ? e.target.value
+                : Number(e.target.value) || 0;
+            if (f === 'name' || f === 'minutes') {
+                const card = host.querySelector(`[data-select="${n.id}"]`);
+                if (card) {
+                    card.querySelector('b').textContent = n.name;
+                    card.querySelectorAll('small')[1].textContent =
+                        n.type + ' · ' + n.minutes + ' min/case';
+                }
+            }
+            calc();
+        });
+        editor.addEventListener('change', (e) => {
+            const f = e.target.dataset.field,
+                n = graph(kind).find((x) => x.id === selected[kind]);
+            if (!f || !n) return;
+            if (f === 'type') {
+                n.type = e.target.value;
+                n.pct = types[n.type];
+            }
+            if (f === 'role') n.role = +e.target.value;
+            draw(kind);
+            calc();
+        });
+    }
+    wire('as');
+    wire('to');
+    function drawRoles() {
+        $('roles').innerHTML = roles
+            .map(
+                (r, i) =>
+                    `<tr><td><input data-role-name="${i}" value="${esc(r.name)}"></td><td><input type="number" data-role-salary="${i}" value="${r.salary}"></td><td><button class="alt" data-remove-role="${i}" ${roles.length === 1 ? 'disabled' : ''}>Remove</button></td></tr>`,
+            )
+            .join('');
+    }
+    $('roles').addEventListener('input', (e) => {
+        const i = e.target.dataset.roleName,
+            j = e.target.dataset.roleSalary;
+        if (i !== undefined) roles[+i].name = e.target.value;
+        if (j !== undefined) roles[+j].salary = +e.target.value || 0;
+        calc();
+    });
+    $('roles').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-remove-role]');
+        if (!b || roles.length <= 1) return;
+        const i = +b.dataset.removeRole;
+        roles.splice(i, 1);
+        [...as, ...to].forEach(
+            (n) => (n.role = n.role === i ? 0 : n.role > i ? n.role - 1 : n.role),
+        );
+        drawRoles();
+        draw('as');
+        draw('to');
+        calc();
+    });
+    $('addRole').onclick = () => {
+        roles.push({ name: 'New role', salary: 500000 });
+        drawRoles();
+    };
+    const headers = [
+        'Node ID',
+        'Activity Name',
+        'Work Type',
+        'Role',
+        'Minutes Per Case',
+        'AI Time Reduction Percent',
+        'Next Node IDs',
+    ];
+    const q = (x) => '"' + String(x).replace(/"/g, '""') + '"';
+    function download(name, rows) {
+        const blob = new Blob(['\ufeff' + rows.map((r) => r.map(q).join(',')).join('\r\n')], {
+                type: 'text/csv;charset=utf-8',
+            }),
+            url = URL.createObjectURL(blob),
+            a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function csvRows(nodes) {
+        return [
+            headers,
+            ...nodes.map((n) => [
+                n.id,
+                n.name,
+                n.type,
+                roles[n.role]?.name || roles[0].name,
+                n.minutes,
+                n.pct,
+                n.next.join(';'),
+            ]),
+        ];
+    }
+
+    // 7. CSV parsing and map validation
+    function parseCSV(text) {
+        text = text.replace(/^\uFEFF/, '');
+        let rows = [],
+            row = [],
+            field = '',
+            quoted = false;
+        for (let i = 0; i < text.length; i++) {
+            const c = text[i];
+            if (quoted) {
+                if (c === '"' && text[i + 1] === '"') {
+                    field += '"';
+                    i++;
+                } else if (c === '"') quoted = false;
+                else field += c;
+            } else if (c === '"') {
+                if (field) throw Error('Unexpected quote');
+                quoted = true;
+            } else if (c === ',') {
+                row.push(field);
+                field = '';
+            } else if (c === '\n' || c === '\r') {
+                if (c === '\r' && text[i + 1] === '\n') i++;
+                row.push(field);
+                if (row.some((x) => x.trim())) rows.push(row);
+                row = [];
+                field = '';
+            } else field += c;
+        }
+        if (quoted) throw Error('Unclosed quote');
+        row.push(field);
+        if (row.some((x) => x.trim())) rows.push(row);
+        return rows;
+    }
+    function importMap(text) {
+        const rows = parseCSV(text);
+        if (rows.length < 2 || rows.length > 201) throw Error('Provide 1–200 activities');
+        if (
+            rows[0].map((x) => x.trim().toLowerCase()).join('|') !==
+            headers.map((x) => x.toLowerCase()).join('|')
+        )
+            throw Error('CSV header does not match template');
+        const nodes = rows.slice(1).map((r, i) => {
+            if (r.length !== 7) throw Error('Row ' + (i + 2) + ': expected 7 fields');
+            const [id, name, type, role, minutes, pct, next] = r.map((x) => x.trim()),
+                roleId = roles.findIndex((x) => x.name.toLowerCase() === role.toLowerCase());
+            if (
+                !/^\d+$/.test(id) ||
+                +id < 1 ||
+                !Number.isSafeInteger(+id) ||
+                !name ||
+                !types.hasOwnProperty(type) ||
+                roleId < 0 ||
+                minutes === '' ||
+                !Number.isFinite(+minutes) ||
+                +minutes < 0 ||
+                pct === '' ||
+                +pct < 0 ||
+                +pct > 100
+            )
+                throw Error('Invalid activity data in row ' + (i + 2));
+            const links = next ? next.split(';').map((x) => +x.trim()) : [];
+            if (links.some((x) => !Number.isSafeInteger(x) || x < 1))
+                throw Error('Invalid connections in row ' + (i + 2));
+            return { id: +id, name, type, role: roleId, minutes: +minutes, pct: +pct, next: links };
+        });
+        const ids = new Set(nodes.map((n) => n.id));
+        if (ids.size !== nodes.length) throw Error('Duplicate node IDs');
+        nodes.forEach((n) =>
+            n.next.forEach((id) => {
+                if (!ids.has(id) || id === n.id)
+                    throw Error('Missing target or self-link at ' + n.id);
+            }),
+        );
+        const by = new Map(nodes.map((n) => [n.id, n])),
+            visiting = new Set(),
+            done = new Set();
+        function visit(id) {
+            if (visiting.has(id)) throw Error('Cycle in process map');
+            if (done.has(id)) return;
+            visiting.add(id);
+            by.get(id).next.forEach(visit);
+            visiting.delete(id);
+            done.add(id);
+        }
+        nodes.forEach((n) => visit(n.id));
+        return nodes;
+    }
+    $('importCSV').onclick = () => $('mapFile').click();
+    $('mapFile').onchange = async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+            const nodes = importMap(await f.text());
+            as = nodes;
+            nextId = Math.max(nextId, ...nodes.map((n) => n.id)) + 1;
+            selected.as = nodes[0].id;
+            draw('as');
+            buildFuture();
+            draw('to');
+            calc();
+            $('mapStatus').textContent =
+                'Imported ' + nodes.length + ' activities and their connections.';
+        } catch (err) {
+            $('mapStatus').textContent = 'Import error: ' + err.message;
+        }
+        e.target.value = '';
+    };
+    $('exportCSV').onclick = () => download('insurance_ap_as_is.csv', csvRows(as));
+    $('exportToCSV').onclick = () => download('insurance_ap_to_be.csv', csvRows(to));
+    $('templateCSV').onclick = () => download('process_map_template.csv', csvRows(as));
+    $('resetExample').onclick = () => {
+        reset();
+        draw('as');
+        draw('to');
+        calc();
+    };
+    $('addStart').onclick = () => add('as', null);
+    $('regenerate').onclick = () => {
+        if (confirm('Replace your to-be edits with a new LLM-generated redesign?')) {
+            startAiTransition(false);
+        }
+    };
+    $('exportRoles').onclick = () =>
+        download('ap_roles.csv', [
+            ['Role', 'Annual Salary HKD'],
+            ...roles.map((r) => [r.name, r.salary]),
+        ]);
+    $('importRoles').onclick = () => $('rolesFile').click();
+    $('rolesFile').onchange = async (e) => {
+        try {
+            const rows = parseCSV(await e.target.files[0].text());
+            if (rows.length < 2 || rows[0].length !== 2)
+                throw Error('Expected Role,Annual Salary HKD');
+            const updated = rows.slice(1).map((r) => ({ name: r[0].trim(), salary: +r[1] }));
+            if (updated.some((r) => !r.name || !Number.isFinite(r.salary) || r.salary < 0))
+                throw Error('Invalid roles');
+            roles = updated;
+            [...as, ...to].forEach((n) => (n.role = Math.min(n.role, roles.length - 1)));
+            drawRoles();
+            draw('as');
+            draw('to');
+            calc();
+        } catch (err) {
+            alert(err.message);
+        }
+        e.target.value = '';
+    };
+    const deployments = {
+        Research: [5, 7, 9, 12, 15],
+        Drafting: [4, 6, 8, 11, 14],
+        'Data extraction': [6, 8, 10, 14, 18],
+        Review: [6, 9, 12, 16, 20],
+        Approvals: [5, 7, 10, 13, 17],
+        Other: [4, 7, 10, 15, 22],
+    };
+    const descriptions = {
+        Research: 'Knowledge retrieval and invoice triage',
+        Drafting: 'Exception communication and summarisation',
+        'Data extraction': 'Invoice field extraction and validation',
+        Review: 'Matching, risk screening and exception analysis',
+        Approvals: 'Risk-based routing with human sign-off',
+        Other: 'ERP automation and reconciliation',
+    };
+    function renderChanges() {
+        const target = $('changes');
+        if (!target) return;
+        const rows = [
+            [
+                '9 separate manual steps and role handoffs',
+                '5 consolidated activities, with AI handling intake, extraction, validation, matching and coding',
+            ],
+            [
+                'PO mismatches and non-PO invoices enter separate manual routes',
+                'One AI risk decision splits straight-through invoices from exceptions',
+            ],
+            [
+                'Every invoice passes through manual review and payment preparation',
+                'Low-risk matched invoices bypass exception review and proceed to controlled automated posting',
+            ],
+            [
+                'AP analyst, specialist and approver exchange work repeatedly',
+                'Only flagged exceptions require specialist intervention and delegated human approval',
+            ],
+            [
+                'Manual posting and reconciliation follow approvals',
+                'AI-assisted posting and reconciliation close both paths',
+            ],
+        ];
+        target.innerHTML =
+            rows
+                .map(
+                    ([before, after]) =>
+                        `<div><b>Before</b><p>${before}</p></div><div class="changed"><b>After</b><p>${after}</p></div>`,
+                )
+                .join('') +
+            '<p class="notice" style="grid-column:1/-1">Illustrative routing only. Straight-through posting assumes pre-authorised controls, payment segregation and ERP validations; high-risk payments retain human approval. Branch volumes are not modelled in ROI.</p>';
+    }
+
+    // 8. Opportunity descriptions and illustrative benchmarks
+    function renderOpportunityDetail(scroll = false) {
+        const box = $('opportunityDetail');
+        if (!box) return;
+        const n = to.find((x) => x.id === focusedOpportunity);
+        if (!n) {
+            box.innerHTML =
+                '<h3>AI Agent opportunities</h3><p class="muted">Click an ✦ AI Agent badge on the to-be map to inspect an opportunity.</p>';
+            return;
+        }
+        const d = deployments[n.type] || deployments.Other;
+        const baseline = as.find((x) => x.id === n.id);
+        const timeSaved = baseline ? Math.max(0, baseline.minutes - n.minutes) : 0;
+        const annualHours = (timeSaved * num('volume') * 12) / 60;
+        box.innerHTML = `<div class="tag">AI USE CASE · ACTIVITY ${n.id}</div><h3>${esc(n.name)}</h3><div class="cards"><div class="card"><h3>Opportunity & solution</h3><p>${esc(descriptions[n.type] || descriptions.Other)}</p><p><b>Work type:</b> ${esc(n.type)}</p><p><b>Responsible role:</b> ${esc(roles[n.role]?.name || 'Unassigned')}</p><p><b>Control consideration:</b> ${n.type === 'Approvals' ? 'Retain delegated human sign-off.' : 'Human review for low-confidence and exceptional cases.'}</p></div><div class="card"><h3>Implementation benchmark</h3><div class="cost">${Math.min(...d)}–${Math.max(...d)} weeks<br>${money(Math.min(...d) * 20000)}–${money(Math.max(...d) * 20000)}</div><p><b>Before:</b> ${baseline ? baseline.minutes + ' min/case' : 'New activity'}</p><p><b>After:</b> ${n.minutes} min/case</p><p><b>Illustrative time released:</b> ${Math.round(annualHours).toLocaleString()} hours/year</p></div></div><p class="notice">The time difference is a simple comparison for this activity; routing frequency, adoption and realisation need separate validation.</p>`;
+        if (scroll) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function hourly(i) {
+        return ((roles[i]?.salary || 0) * (1 + num('loading') / 100)) / Math.max(1, num('hours'));
+    }
+    // 9. Agent build-hour and token-based cost assumptions
+    function renderAgentCosts() {
+        const agents = to.filter((n) => n.aiDescription !== 'N/A' && n.id !== 5);
+        const rate = num('consultantRate'),
+            tokenRate = num('tokenRate'),
+            volume = num('volume');
+        const tbody = $('agentCosts');
+        const ids = agents.map((n) => n.id).join(',');
+        if (tbody.dataset.ids !== ids) {
+            tbody.innerHTML = agents
+                .map(
+                    (n) =>
+                        `<tr data-agent-row="${n.id}"><td class="agent-name">${esc(n.name)}</td><td><input type="number" min="0" data-agent-id="${n.id}" data-cost-field="buildHours" aria-label="Build hours for ${esc(n.name)}" value="${Math.max(0, Number(n.buildHours) || 0)}"></td><td data-impl="${n.id}"></td><td><input type="number" min="0" data-agent-id="${n.id}" data-cost-field="tokensPerInvoice" aria-label="Tokens per invoice for ${esc(n.name)}" value="${Math.max(0, Number(n.tokensPerInvoice) || 0)}"></td><td data-token="${n.id}"></td><td><input type="number" min="0" data-agent-id="${n.id}" data-cost-field="otherRunCost" aria-label="Other monthly run cost for ${esc(n.name)}" value="${Math.max(0, Number(n.otherRunCost) || 0)}"></td><td data-run="${n.id}"></td></tr>`,
+                )
+                .join('');
+            tbody.dataset.ids = ids;
+        }
+        let setup = 0,
+            monthly = 0;
+        agents.forEach((n) => {
+            const implementation = Math.max(0, Number(n.buildHours) || 0) * rate;
+            const token =
+                (volume * Math.max(0, Number(n.tokensPerInvoice) || 0) * tokenRate) / 1000000;
+            const run = token + Math.max(0, Number(n.otherRunCost) || 0);
+            setup += implementation;
+            monthly += run;
+            const row = tbody.querySelector(`[data-agent-row="${n.id}"]`);
+            if (row) {
+                row.querySelector('.agent-name').textContent = n.name;
+                row.querySelector('[data-impl]').textContent = money(implementation);
+                row.querySelector('[data-token]').textContent = money(token);
+                row.querySelector('[data-run]').textContent = money(run);
+            }
+        });
+        $('setup').value = setup;
+        $('monthly').value = monthly;
+    }
+    $('agentCosts').addEventListener('input', (e) => {
+        const id = Number(e.target.dataset.agentId),
+            field = e.target.dataset.costField;
+        if (!['buildHours', 'tokensPerInvoice', 'otherRunCost'].includes(field)) return;
+        const agent = to.find((n) => n.id === id);
+        if (!agent) return;
+        agent[field] = Math.max(0, Number(e.target.value) || 0);
+        calc();
+    });
+    // Illustrative sequential delivery: cumulative build hours determine each agent's go-live month.
+    // Capacity value is apportioned by build hours because use-case-specific savings are not yet modelled.
+
+    // 10. Sequential rollout, milestone costs and phased savings
+    function phasedCase(annualValue) {
+        const months = Math.max(1, Math.min(600, Math.floor(num('months')))),
+            duration = Math.max(0, Math.floor(num('implementationMonths')));
+        const agents = to.filter((n) => n.id !== 5 && n.aiDescription !== 'N/A');
+        const hours = agents.map((n) => Math.max(0, Number(n.buildHours) || 0)),
+            totalHours = hours.reduce((a, b) => a + b, 0);
+        let cumulative = 0;
+        const schedule = agents.map((n, i) => {
+            cumulative += hours[i];
+            const finish =
+                duration === 0
+                    ? 0
+                    : Math.min(
+                          duration,
+                          Math.ceil(
+                              duration *
+                                  (totalHours ? cumulative / totalHours : (i + 1) / agents.length),
+                          ),
+                      );
+            const share = totalHours ? hours[i] / totalHours : 1 / Math.max(1, agents.length);
+            const run =
+                (num('volume') * Math.max(0, Number(n.tokensPerInvoice) || 0) * num('tokenRate')) /
+                    1000000 +
+                Math.max(0, Number(n.otherRunCost) || 0);
+            return {
+                name: n.name,
+                finish,
+                share,
+                run,
+                buildCost: hours[i] * num('consultantRate'),
+            };
+        });
+        const monthlyBenefit = (m) =>
+            schedule.reduce((sum, a) => sum + (m > a.finish ? (annualValue * a.share) / 12 : 0), 0);
+        const monthlyRun = (m) => schedule.reduce((sum, a) => sum + (m > a.finish ? a.run : 0), 0);
+        const monthlyImplementation = (m) =>
+            schedule.reduce((sum, a) => sum + (m === Math.max(1, a.finish) ? a.buildCost : 0), 0);
+        let savings = 0,
+            runCost = 0,
+            implCost = 0;
+        for (let m = 1; m <= months; m++) {
+            savings += monthlyBenefit(m);
+            runCost += monthlyRun(m);
+            implCost += monthlyImplementation(m);
+        }
+        return {
+            schedule,
+            months,
+            savings,
+            runCost,
+            implCost,
+            total: implCost + runCost,
+            net: savings - implCost - runCost,
+            monthlyBenefit,
+            monthlyRun,
+            monthlyImplementation,
+        };
+    }
+
+    // 11. SVG visualisation of capacity, waterfall and monthly economics
+    function renderCharts(by, annualValue) {
+        const barW = 540,
+            left = 170,
+            right = 68,
+            rowH = 39,
+            top = 24,
+            bottom = 32;
+        const barH = Math.max(125, top + by.length * rowH + bottom),
+            plotW = barW - left - right;
+        const maxHours = Math.max(1, ...by.map((x) => x.hours));
+        const fmt = (x) => Math.round(x).toLocaleString('en-HK');
+        const bars = by
+            .map((x, i) => {
+                const y = top + i * rowH,
+                    w = Math.max(0, (x.hours / maxHours) * plotW);
+                return `<text x="${left - 10}" y="${y + 16}" text-anchor="end" font-size="12" fill="#302c2a">${esc(roles[i].name.length > 23 ? roles[i].name.slice(0, 22) + '…' : roles[i].name)}</text><rect x="${left}" y="${y}" width="${plotW}" height="23" rx="3" fill="#f5eee9"/><rect x="${left}" y="${y}" width="${w}" height="23" rx="3" fill="#ff5a00"/><text x="${left + plotW + 8}" y="${y + 16}" font-size="12" fill="#302c2a">${fmt(x.hours)} h</text>`;
+            })
+            .join('');
+        $('roleChart').innerHTML =
+            `<svg viewBox="0 0 ${barW} ${barH}" role="img" aria-label="Annual hours saved by role">${bars}<text x="${left}" y="${barH - 6}" font-size="11" fill="#68707b">Hours per year</text></svg>`;
+        const phased = phasedCase(annualValue);
+        const { months, savings, runCost, implCost, total, net } = phased;
+        const implementation = Math.floor(num('implementationMonths'));
+        const remaining = total - savings;
+        const offset = Math.max(0, savings - total) + Math.max(total, savings, 1) * 0.12;
+        const W = 800,
+            H = 360,
+            L = 65,
+            R = 20,
+            T = 38,
+            B = 92,
+            pw = W - L - R,
+            ph = H - T - B;
+        const maxY =
+            Math.max(1, offset + total, offset + Math.max(0, remaining), Math.abs(net)) * 1.12;
+        const baseline = T + ph,
+            yy = (v) => baseline - (Math.max(0, v) / maxY) * ph;
+        const step = pw / 5,
+            bw = step * 0.58;
+        const moneyShort = (v) =>
+            Math.abs(v) >= 1e6
+                ? (v / 1e6).toFixed(2) + 'm'
+                : Math.abs(v) >= 1e3
+                  ? (v / 1e3).toFixed(0) + 'k'
+                  : Math.round(v).toString();
+        const items = [
+            {
+                label: 'Implementation',
+                from: offset,
+                to: offset + implCost,
+                color: '#f87171',
+                value: implCost,
+            },
+            {
+                label: 'AI run cost',
+                from: offset + implCost,
+                to: offset + total,
+                color: '#dc2626',
+                value: runCost,
+            },
+            {
+                label: 'Total investment',
+                from: offset,
+                to: offset + total,
+                color: '#991b1b',
+                value: total,
+            },
+            {
+                label: 'Capacity savings',
+                from: offset + total,
+                to: offset + remaining,
+                color: '#168360',
+                value: savings,
+            },
+            {
+                label: 'Net benefit',
+                from: 0,
+                to: Math.abs(net),
+                color: net >= 0 ? '#168360' : '#991b1b',
+                value: net,
+            },
+        ];
+        let marks = `<line x1="${L}" y1="${baseline}" x2="${W - R}" y2="${baseline}" stroke="#8b817d" stroke-width="1.5"/><line x1="${L}" y1="${yy(offset)}" x2="${W - R}" y2="${yy(offset)}" stroke="#b8aea7" stroke-dasharray="3 5"/><text x="${L - 5}" y="${yy(offset) - 5}" text-anchor="end" font-size="10" fill="#746a63">Raised base</text>`;
+        items.forEach((item, i) => {
+            const x = L + i * step + (step - bw) / 2;
+            // If savings exceed costs, the savings bridge reaches zero and its surplus is shown above the axis.
+            const from = Math.max(0, item.from),
+                to = Math.max(0, item.to);
+            const top = yy(Math.max(from, to)),
+                height = Math.max(1, Math.abs(yy(from) - yy(to)));
+            marks += `<rect x="${x}" y="${top}" width="${bw}" height="${height}" rx="3" fill="${item.color}"><title>${item.label}: ${money(item.value)}</title></rect>`;
+
+            const labelY = Math.max(24, top - 9);
+            marks += `<text x="${x + bw / 2}" y="${labelY}" text-anchor="middle" font-size="12" font-weight="700" fill="#302c2a">${item.value < 0 ? '-' : ''}${moneyShort(Math.abs(item.value))}</text><text x="${x + bw / 2}" y="${H - 52}" text-anchor="middle" font-size="11" fill="#302c2a">${item.label}</text>`;
+            if (i === 0 || i === 1 || i === 2)
+                marks += `<line x1="${x + bw}" y1="${yy(item.to)}" x2="${L + (i + 1) * step + (step - bw) / 2}" y2="${yy(item.to)}" stroke="#a99c94" stroke-dasharray="3 3"/>`;
+        });
+        $('investmentChart').innerHTML =
+            `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Waterfall showing implementation cost building upward, AI run cost stacked above, total investment, capacity savings deducted and resulting net benefit">${marks}<text x="${L}" y="18" font-size="12" fill="#68707b">HKD, evaluation period: ${months} months</text><text x="${W / 2}" y="${H - 13}" font-size="11" text-anchor="middle" fill="#68707b">Raised baseline allows full savings deduction; net benefit = savings minus costs</text></svg>`;
+        $('investmentSummary').textContent =
+            `Implementation ${money(implCost)} + AI run cost ${money(runCost)} = total investment ${money(total)}. Capacity savings ${money(savings)}; net benefit ${money(net)}.`;
+        const mW = Math.max(760, months * 31 + 90),
+            mH = 310,
+            mL = 65,
+            mR = 22,
+            mT = 25,
+            mB = 48,
+            mPW = mW - mL - mR,
+            mPH = mH - mT - mB;
+        const monthlyCost = (m) => phased.monthlyImplementation(m) + phased.monthlyRun(m);
+        const monthlyBenefit = (m) => phased.monthlyBenefit(m);
+        const peak = Math.max(
+            1,
+            ...Array.from({ length: months }, (_, i) =>
+                Math.max(monthlyCost(i + 1), monthlyBenefit(i + 1)),
+            ),
+        );
+        let barsMonthly = '';
+        const group = mPW / months,
+            bar = Math.min(13, group * 0.35);
+        for (let m = 1; m <= months; m++) {
+            const x = mL + (m - 1) * group + group / 2;
+            const implementationCost = phased.monthlyImplementation(m),
+                runCost = phased.monthlyRun(m),
+                v = monthlyBenefit(m);
+            const hi = (implementationCost / peak) * mPH,
+                hr = (runCost / peak) * mPH,
+                hv = (v / peak) * mPH;
+            const base = mT + mPH;
+            barsMonthly += `<rect x="${x - bar - 1}" y="${base - hi}" width="${bar}" height="${hi}" fill="#f87171"><title>Month ${m} implementation cost: ${money(implementationCost)}</title></rect><rect x="${x - bar - 1}" y="${base - hi - hr}" width="${bar}" height="${hr}" fill="#991b1b"><title>Month ${m} AI run cost: ${money(runCost)}</title></rect><rect x="${x + 1}" y="${base - hv}" width="${bar}" height="${hv}" fill="#168360"><title>Month ${m} benefits: ${money(v)}</title></rect>`;
+            if (months <= 36 || m === 1 || m === months || m % Math.ceil(months / 24) === 0)
+                barsMonthly += `<text x="${x}" y="${mH - 23}" font-size="10" text-anchor="middle" fill="#68707b">${m}</text>`;
+        }
+        $('agentGoLive').innerHTML =
+            '<table><tr><th>AI agent use case</th><th>Build completion</th><th>Implementation cost at completion</th><th>Allocated annual benefit</th><th>Monthly AI run cost</th></tr>' +
+            phased.schedule
+                .map(
+                    (a) =>
+                        `<tr><td>${esc(a.name)}</td><td>End of month ${a.finish}</td><td>${money(a.buildCost)}</td><td>${money(annualValue * a.share)}</td><td>${money(a.run)}</td></tr>`,
+                )
+                .join('') +
+            '</table>';
+        $('monthlyComparison').innerHTML =
+            `<svg viewBox="0 0 ${mW} ${mH}" style="min-width:${Math.min(mW, 1500)}px" role="img" aria-label="Monthly stacked implementation and AI run costs compared side by side with benefits">${barsMonthly}<line x1="${mL}" y1="${mT + mPH}" x2="${mW - mR}" y2="${mT + mPH}" stroke="#b5a9a0"/><text x="${mL}" y="16" font-size="12" fill="#68707b">HKD per month (max ${moneyShort(peak)})</text><text x="${mW / 2}" y="${mH - 4}" font-size="12" text-anchor="middle">Month</text></svg>`;
+    }
+
+    // 12. Recalculate capacity value, ROI KPIs and chart outputs
+    function calc() {
+        renderAgentCosts();
+        renderOpportunityDetail();
+        renderChanges();
+        let hours = 0,
+            value = 0;
+        const by = roles.map(() => ({ hours: 0, value: 0 }));
+        as.forEach((n) => {
+            const h =
+                (((((n.minutes * num('volume') * 12) / 60) * Math.max(0, Math.min(100, n.pct))) /
+                    100) *
+                    num('realization')) /
+                100;
+            hours += h;
+            value += h * hourly(n.role);
+            if (by[n.role]) {
+                by[n.role].hours += h;
+                by[n.role].value += h * hourly(n.role);
+            }
+        });
+        const financials = phasedCase(value),
+            cost = financials.total,
+            benefit = financials.savings,
+            net = financials.net;
+        $('kpis').innerHTML = [
+            ['Annual hours saved', Math.round(hours) + ' h'],
+            ['Annual capacity value', money(value)],
+            ['Net benefit', money(net)],
+            ['ROI', cost ? Math.round((net / cost) * 100) + '%' : 'N/A'],
+        ]
+            .map(([k, v]) => `<div class="kpi">${k}<strong>${v}</strong></div>`)
+            .join('');
+        $('benefits').innerHTML =
+            '<table><tr><th>Role</th><th>Annual hours saved</th><th>Annual capacity value</th></tr>' +
+            by
+                .map(
+                    (x, i) =>
+                        `<tr><td>${esc(roles[i].name)}</td><td>${Math.round(x.hours)}</td><td>${money(x.value)}</td></tr>`,
+                )
+                .join('') +
+            '</table>';
+        renderCharts(by, value);
+        const sorted = [...as]
+            .map((n) => ({
+                n,
+                v:
+                    ((((((n.minutes * num('volume') * 12) / 60) * n.pct) / 100) *
+                        num('realization')) /
+                        100) *
+                    hourly(n.role),
+            }))
+            .sort(
+                (a, b) => b.v - a.v,
+            ); /* Opportunity details are rendered on demand in the to-be tab. */
+    }
+    $('exportBench').onclick = () =>
+        download('ai_benchmark_data.csv', [
+            ['Deployment ID', 'Work Type', 'Implementation Weeks', 'Weekly Rate HKD', 'Cost HKD'],
+            ...Object.entries(deployments).flatMap(([t, arr]) =>
+                arr.map((w, i) => [t.slice(0, 1) + (i + 1), t, w, 20000, w * 20000]),
+            ),
+        ]);
+    $('exportOpp').onclick = () =>
+        download('ai_opportunities.csv', [
+            ['Activity', 'Type', 'Role', 'Minutes', 'AI Reduction Percent'],
+            ...as.map((n) => [n.name, n.type, roles[n.role]?.name, n.minutes, n.pct]),
+        ]);
+
+    // 13. JSON project persistence
+    function state() {
+        return {
+            roles,
+            as,
+            to,
+            nextId,
+            settings: Object.fromEntries(
+                [
+                    'process',
+                    'volume',
+                    'loading',
+                    'hours',
+                    'setup',
+                    'implementationMonths',
+                    'monthly',
+                    'months',
+                    'realization',
+                    'consultantRate',
+                    'tokenRate',
+                ].map((id) => [id, $(id).value]),
+            ),
+        };
+    }
+    $('exportJSON').onclick = () => {
+        const blob = new Blob([JSON.stringify(state(), null, 2)], { type: 'application/json' }),
+            a = document.createElement('a'),
+            url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = 'insurance_ap_project.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    $('importJSON').onclick = () => $('jsonFile').click();
+    $('jsonFile').onchange = async (e) => {
+        try {
+            const o = JSON.parse(await e.target.files[0].text());
+            if (
+                !Array.isArray(o.roles) ||
+                !Array.isArray(o.as) ||
+                !Array.isArray(o.to) ||
+                !o.roles.length
+            )
+                throw Error('Invalid project');
+            roles = o.roles;
+            as = o.as;
+            to = o.to;
+            nextId = Math.max(1, ...[...as, ...to].map((n) => n.id)) + 1;
+            Object.entries(o.settings || {}).forEach(([id, v]) => {
+                if ($(id)) $(id).value = v;
+            });
+            drawRoles();
+            draw('as');
+            draw('to');
+            calc();
+        } catch (err) {
+            alert('Import error: ' + err.message);
+        }
+        e.target.value = '';
+    };
+
+    const zoomLevels = { as: 1, to: 1 };
+    function setMapZoom(kind, value) {
+        const host = $(kind + 'Canvas');
+        zoomLevels[kind] = Math.max(0.25, Math.min(2, Math.round(value * 100) / 100));
+        host.style.zoom = String(zoomLevels[kind]);
+        $(kind + 'ZoomLabel').textContent = Math.round(zoomLevels[kind] * 100) + '%';
+        requestAnimationFrame(() => drawLines(kind));
+    }
+    function fitMap(kind) {
+        const host = $(kind + 'Canvas'),
+            viewport = host.parentElement;
+        // Measure the unscaled layout, then fit both width and height into the visible canvas.
+        const previous = zoomLevels[kind];
+        host.style.zoom = '1';
+        const content = host.querySelector('.columns');
+        const width = Math.max(1, content?.scrollWidth || host.scrollWidth);
+        const height = Math.max(1, content?.scrollHeight || host.scrollHeight);
+        const availableWidth = Math.max(100, viewport.clientWidth - 42);
+        const availableHeight = Math.max(100, viewport.clientHeight - 42);
+        host.style.zoom = String(previous);
+        setMapZoom(kind, Math.min(1, availableWidth / width, availableHeight / height));
+        viewport.scrollLeft = 0;
+        viewport.scrollTop = 0;
+    }
+    document.querySelectorAll('[data-zoom]').forEach((button) =>
+        button.addEventListener('click', () => {
+            const [kind, action] = button.dataset.zoom.split(':');
+            if (action === 'fit') fitMap(kind);
+            else if (action === 'reset') setMapZoom(kind, 1);
+            else setMapZoom(kind, zoomLevels[kind] + (action === '+' ? 0.1 : -0.1));
+        }),
+    );
+
+    // 14. Five-stage navigation and timed redesign transition
+    function show(i) {
+        if (aiLoadingTimer !== null) return;
+        stage = Math.max(0, Math.min(4, i));
+        document.querySelectorAll('[data-stage]').forEach((s, j) => (s.hidden = j !== stage));
+        $('nav').innerHTML = [
+            'Business & costs',
+            'As-is map',
+            'AI to-be & AI Agent opportunities',
+            'Investment',
+            'Business Case',
+        ]
+            .map(
+                (x, j) =>
+                    `<button class="${j === stage ? 'active' : ''}" data-go="${j}">${j + 1}. ${x}</button>`,
+            )
+            .join('');
+        $('back').disabled = stage === 0;
+        $('next').textContent = stage === 4 ? 'Return to start' : 'Continue';
+        requestAnimationFrame(() => {
+            if (stage === 1) drawLines('as');
+            if (stage === 2) drawLines('to');
+        });
+    }
+    $('nav').onclick = (e) => {
+        const b = e.target.closest('[data-go]');
+        if (b) show(+b.dataset.go);
+    };
+    $('back').onclick = () => show(stage - 1);
+    let aiLoadingTimer = null;
+
+    /**
+     * Generate Tab 3 through the Python backend, never directly from the browser.
+     * A failed request leaves existing to-be nodes untouched and shows an error.
+     * The visual overlay is shown for at least 5 seconds, but never hides while
+     * inference is still running. Navigation is disabled while the request runs.
+     * @param {boolean} advance Whether to open Tab 3 after generation.
+     */
+    async function startAiTransition(advance = true) {
+        if (aiLoadingTimer !== null) return;
+        const overlay = $('aiLoading');
+        overlay.hidden = false;
+        const bar = overlay.querySelector('.ai-progress-fill');
+        bar.style.animation = 'none';
+        void bar.offsetWidth;
+        bar.style.animation = '';
+        $('next').disabled = true;
+        $('regenerate').disabled = true;
+        aiLoadingTimer = true;
+        const started = performance.now();
+        try {
+            if (!window.processPyScriptReady || !window.runPyScriptProcess) {
+                throw new Error('PyScript is still loading. Wait for the ready indicator.');
+            }
+            // The key is supplied temporarily by the user and never exported.
+            // WARNING: browser-side keys are exposed; use a restricted demo key.
+            const resultProxy = await window.runPyScriptProcess({
+                endpoint: $('llmEndpoint').value,
+                model: $('llmModel').value,
+                key: $('llmKey').value,
+                process: $('process').value,
+                roles: roles.map(r => ({ name: r.name })),
+                activities: as.map(n => ({
+                    id: n.id, name: n.name, type: n.type,
+                    role: n.role, minutes: n.minutes, next: n.next
+                }))
+            });
+            const result = resultProxy.toJs ? resultProxy.toJs() : resultProxy;
+            if (!Array.isArray(result.activities) || result.activities.length !== 5) {
+                throw new Error('The model returned an invalid process.');
+            }
+            // Keep existing editable build-hour/token/run-cost assumptions by
+            // use-case ID. The LLM is responsible only for process redesign.
+            const oldCosts = new Map(to.map(n => [n.id, n]));
+            const updated = result.activities.map((n, i) => {
+                const old = oldCosts.get(n.id);
+                const defaults = initialAgentCosts[i] || [0, 0, 0];
+                return {
+                    ...n,
+                    buildHours: old?.buildHours ?? defaults[0],
+                    tokensPerInvoice: old?.tokensPerInvoice ?? defaults[1],
+                    otherRunCost: old?.otherRunCost ?? defaults[2]
+                };
+            });
+            // Keep the original five-second transition as a minimum, not a
+            // fixed response delay. This does not simulate model completion.
+            await new Promise(resolve => setTimeout(resolve,
+                Math.max(0, 5000 - (performance.now() - started))));
+            to = updated;
+            selected.to = 1;
+            armed.to = null;
+            focusedOpportunity = null;
+            draw('to');
+            calc();
+            $('mapStatus').textContent = `Live AI redesign generated using ${result.model || 'the configured model'}. Review all estimates.`;
+            if (advance) {
+                // show() blocks during the transition, so release the guard.
+                aiLoadingTimer = null;
+                show(2);
+            }
+        } catch (error) {
+            const detail = error.name === 'AbortError'
+                ? 'Model request timed out.' : error.message;
+            $('mapStatus').textContent = `AI generation failed: ${detail}`;
+            alert(`AI generation failed: ${detail}\n\nYour previous to-be process was preserved. Check PyScript readiness, the endpoint, key and browser CORS policy.`);
+        } finally {
+            aiLoadingTimer = null;
+            overlay.hidden = true;
+            $('next').disabled = false;
+            $('regenerate').disabled = false;
+        }
+    }
+    $('next').onclick = () => {
+        if (stage === 1) startAiTransition(true);
+        else show(stage === 4 ? 0 : stage + 1);
+    };
+    [
+        'volume',
+        'loading',
+        'hours',
+        'setup',
+        'implementationMonths',
+        'monthly',
+        'months',
+        'realization',
+        'consultantRate',
+        'tokenRate',
+    ].forEach((id) => $(id).addEventListener('input', calc));
+    window.addEventListener('resize', () => {
+        drawLines('as');
+        drawLines('to');
+    });
+    reset();
+    drawRoles();
+    draw('as');
+    draw('to');
+    calc();
+    show(0);
+})();
+
+</script>
+ <link rel="stylesheet" href="https://pyscript.net/releases/2025.5.1/core.css">
+<script type="module" src="https://pyscript.net/releases/2025.5.1/core.js"></script>
+<script type="py" src="./process_pyscript.py"></script>
+<script>
+window.addEventListener('load', () => {
+    const label = document.getElementById('pyscriptStatus');
+    const poll = setInterval(() => {
+        if (window.processPyScriptReady) {
+            label.textContent = 'PyScript ready. Enter your CORS-enabled endpoint and temporary key.';
+            clearInterval(poll);
+        }
+    }, 500);
+});
+</script>
+</body>
+</html>
