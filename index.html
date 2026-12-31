@@ -2209,6 +2209,9 @@ header h1 {
     function show(i) {
         if (aiLoadingTimer !== null) return;
         stage = Math.max(0, Math.min(4, i));
+        // Always begin a newly selected stage at the top of the page.
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
         document.querySelectorAll('[data-stage]').forEach((s, j) => (s.hidden = j !== stage));
         $('nav').innerHTML = [
             'Business & costs',
