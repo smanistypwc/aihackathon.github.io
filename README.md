@@ -1,6 +1,8 @@
 # aihackathon.github.io
-pwc ai hackathon submission
+Pwc ai hackathon submission
 
-view description here: 
+All data, information and examples are mock data and do not reflect PwC or any client
 
-to run the app, go to: https://smanistypwc.github.io/aihackathon.github.io/
+View project documentation on file Process_Re-imaginged_Overview
+
+To run the app, go to: https://smanistypwc.github.io/aihackathon.github.io/
