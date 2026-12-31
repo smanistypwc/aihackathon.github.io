@@ -5,6 +5,6 @@ Process Re-imagined is an application that helps business users map an existing 
 
 All data, information and examples are mock data and do not reflect PwC or any client
 
-View project documentation on file Process_Re-imaginged_Overview
+View project documentation on file Process_Re-imaginged_Overview.html
 
 To run the app, go to: https://smanistypwc.github.io/aihackathon.github.io/
