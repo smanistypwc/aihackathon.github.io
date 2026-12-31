@@ -1021,7 +1021,7 @@ header h1 {
       Monthly costs vs. benefits
      </h3>
 <p class="muted">
-      Side-by-side monthly bars: implementation and AI run costs are stacked in red, with benefits in green. Implementation costs are recognised in the month each agent build completes; AI run costs and benefits start the following month.
+      Side-by-side monthly bars: implementation and AI run costs are stacked in red, with benefits in green. Implementation costs are spread evenly across each agent’s active build months, up to its completion; AI run costs and benefits start the following month.
      </p>
 <div class="chart-scroll" id="monthlyComparison">
 </div>
@@ -1050,12 +1050,13 @@ header h1 {
 <p class="notice">
      Capacity value is not necessarily cash savings. Branching probabilities are not modelled in the ROI engine; review the results before decision-making.
     </p>
-</section>
 <section class="panel" id="executiveExport" aria-label="Executive PowerPoint export" style="margin-top:20px;border-left:4px solid #e65b19">
-<h2>6. Executive presentation export</h2>
+<h3>Export executive presentation</h3>
 <p class="muted">Download an executive-ready, editable PowerPoint deck covering all five tabs: business inputs, As-is and AI To-be maps, agent opportunities, implementation assumptions and the Business Case.</p>
 <div class="toolbar"><button id="exportPPTX" type="button">Export editable PowerPoint</button><span class="muted" id="pptxStatus" role="status" aria-live="polite">Executive Summary PDF-inspired deck, with editable process maps and financials.</span></div>
 </section>
+</section>
+
 <div class="footer">
 <button class="alt" id="back">
      Back
@@ -1100,7 +1101,7 @@ header h1 {
  * AI transition: Continue calls PyScript; overlay lasts at least five seconds and waits for inference.
  * Financial engine: calc() values labour capacity; renderAgentCosts() computes agent build/run cost;
  * phasedCase() schedules sequential agent completion using cumulative build-hour proportions.
- * Implementation cost is booked at each agent's completion month; AI run costs and allocated
+ * Implementation cost is spread over each agent's build months; AI run costs and allocated
  * benefits begin the following month. Savings are allocated by build hours for demonstration.
  * Charts: renderCharts() builds native SVG waterfall, role savings and monthly stacked bars.
  * Caution: capacity value is not assured cash saving; routing probabilities are not modelled.
@@ -1811,7 +1812,7 @@ header h1 {
     // Illustrative sequential delivery: cumulative build hours determine each agent's go-live month.
     // Capacity value is apportioned by build hours because use-case-specific savings are not yet modelled.
 
-    // 10. Sequential rollout, milestone costs and phased savings
+    // 10. Sequential rollout, monthly build costs and phased savings
     function phasedCase(annualValue) {
         const months = Math.max(1, Math.min(600, Math.floor(num('months')))),
             duration = Math.max(0, Math.floor(num('implementationMonths')));
@@ -1819,6 +1820,7 @@ header h1 {
         const hours = agents.map((n) => Math.max(0, Number(n.buildHours) || 0)),
             totalHours = hours.reduce((a, b) => a + b, 0);
         let cumulative = 0;
+        let previousFinish = 0;
         const schedule = agents.map((n, i) => {
             cumulative += hours[i];
             const finish =
@@ -1831,6 +1833,10 @@ header h1 {
                                   (totalHours ? cumulative / totalHours : (i + 1) / agents.length),
                           ),
                       );
+            // Each agent starts after the preceding agent completes. If multiple
+            // milestones share a month, charge that agent in its finish month.
+            const start = Math.max(1, Math.min(duration || 1, previousFinish + 1, finish || 1));
+            previousFinish = finish;
             const share = totalHours ? hours[i] / totalHours : 1 / Math.max(1, agents.length);
             const run =
                 (num('volume') * Math.max(0, Number(n.tokensPerInvoice) || 0) * num('tokenRate')) /
@@ -1839,6 +1845,7 @@ header h1 {
             return {
                 name: n.name,
                 finish,
+                start,
                 share,
                 run,
                 buildCost: hours[i] * num('consultantRate'),
@@ -1848,7 +1855,12 @@ header h1 {
             schedule.reduce((sum, a) => sum + (m > a.finish ? (annualValue * a.share) / 12 : 0), 0);
         const monthlyRun = (m) => schedule.reduce((sum, a) => sum + (m > a.finish ? a.run : 0), 0);
         const monthlyImplementation = (m) =>
-            schedule.reduce((sum, a) => sum + (m === Math.max(1, a.finish) ? a.buildCost : 0), 0);
+            schedule.reduce((sum, a) => {
+                const end = Math.max(1, a.finish);
+                const start = Math.min(a.start, end);
+                const activeMonths = end - start + 1;
+                return sum + (m >= start && m <= end ? a.buildCost / activeMonths : 0);
+            }, 0);
         let savings = 0,
             runCost = 0,
             implCost = 0;
@@ -2200,9 +2212,11 @@ header h1 {
             .join('');
         $('back').disabled = stage === 0;
         $('next').textContent = stage === 4 ? 'Return to start' : 'Continue';
+        // Default both process maps to Fit Process whenever their tab opens.
+        // Measure only after the tab is visible, so the viewport has dimensions.
         requestAnimationFrame(() => {
-            if (stage === 1) drawLines('as');
-            if (stage === 2) drawLines('to');
+            if (stage === 1) fitMap('as');
+            if (stage === 2) fitMap('to');
         });
     }
     $('nav').onclick = (e) => {
@@ -2242,7 +2256,9 @@ header h1 {
                 model: $('llmModel').value,
                 key: $('llmKey').value,
                 process: $('process').value,
-                roles: roles.map(r => ({ name: r.name })),
+                volume: num('volume'),
+                productiveHours: document.getElementById('productiveHours')?.value ?? null,
+                roles: roles.map(r => ({ name: r.name, salary: r.salary, fte: r.fte })),
                 activities: as.map(n => ({
                     id: n.id, name: n.name, type: n.type,
                     role: n.role, minutes: n.minutes, next: n.next
